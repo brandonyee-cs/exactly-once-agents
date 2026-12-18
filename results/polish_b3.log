@@ -1,0 +1,6 @@
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<00:40,  7.13it/s]Loading weights:  56%|█████▌    | 162/290 [00:00<00:00, 815.42it/s]Loading weights:  89%|████████▊ | 257/290 [00:00<00:00, 802.20it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 751.04it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+X1 0
+X1 20
+X1 40
+B3_DONE

@@ -1,0 +1,10 @@
+torch==2.15.0+cpu
+transformers==5.27.1
+llama-cpp-python==0.3.38
+huggingface_hub
+numpy
+scipy
+pandas
+pyarrow
+matplotlib
+psutil

@@ -1,0 +1,83 @@
+% Where exactly-once breaks in agent runtimes. Single file; compile twice with pdflatex.
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,float,longtable}
+\IfFileExists{lmodern.sty}{\usepackage[T1]{fontenc}\usepackage{lmodern}}{}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{calc,arrows.meta,positioning}
+\usepackage{enumitem}
+\usepackage[letterpaper,margin=27mm]{geometry}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlist{itemsep=3pt,topsep=5pt,leftmargin=1.5em}
+\setlength{\emergencystretch}{1.5em}
+\definecolor{okE}{HTML}{CFEBDD}
+\definecolor{okD}{HTML}{D55E00}
+\definecolor{okL}{HTML}{0072B2}
+\definecolor{okV}{HTML}{CC79A7}
+\tikzset{
+  model/.style    = {ForestGreen!70!black, very thick},
+  modelfill/.style= {ForestGreen!18},
+  real/.style     = {BurntOrange, thick},
+  realpt/.style   = {BurntOrange, fill=BurntOrange},
+  base/.style     = {NavyBlue, thick},
+  basept/.style   = {NavyBlue, fill=NavyBlue},
+  shock/.style    = {red!80!black, fill=red!80!black},
+  ghost/.style    = {gray!55, thin},
+  box/.style      = {draw, rounded corners=2pt, inner sep=4pt, align=center, font=\small, minimum height=9mm},
+}
+\newcommand{\fig}[2]{%
+  \par\medskip
+  \begin{center}\begin{minipage}{\linewidth}\centering
+  #1\captionof{figure}{#2}\end{minipage}\end{center}\par\medskip}
+%%NUMBERS%%
+\title{\textbf{Where Exactly-Once Breaks in Agent Runtimes}\\[4pt]
+\large Real process kills against seven checkpoint designs, and what a restarted language model regenerates}
+\author{Brandon Yee\thanks{Boston University.}}
+\date{}
+\begin{document}
+\vspace*{-3.5em}
+{\let\newpage\relax\maketitle}
+\vspace{-3.2em}
+\begin{abstract}
+%%ABSTRACT%%
+\end{abstract}
+
+\section{The question}\label{sec:question}
+%%S1%%
+
+\section{The system under test}\label{sec:system}
+%%S2%%
+
+\section{Where each design breaks}\label{sec:break}
+%%S3%%
+
+\section{Why the rates are what they are}\label{sec:window}
+%%S4%%
+
+\section{What a restarted model regenerates}\label{sec:replay}
+%%S5%%
+
+\section{Putting the model in the loop}\label{sec:llm}
+%%S6%%
+
+\section{What the safe design costs}\label{sec:cost}
+%%S7%%
+
+\section{Related work}\label{sec:related}
+%%S8%%
+
+\section{Limits}\label{sec:limits}
+%%S9%%
+
+\section{Conclusion}
+%%S10%%
+
+\begin{thebibliography}{99}\small
+%%BIB%%
+\end{thebibliography}
+\end{document}

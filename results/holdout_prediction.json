@@ -1,0 +1,9 @@
+{
+ "L": 60,
+ "prediction": {
+  "D1": 0.9306316312747596,
+  "D2a": 0.9201143896415506,
+  "D2b_lost": 0.022713030453814773
+ },
+ "note": "written before any L=60 kill trial was run"
+}

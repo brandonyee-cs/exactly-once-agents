@@ -1,0 +1,49 @@
+
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/290 [00:00<00:45,  6.30it/s]
+Loading weights:  39%|███▊      | 112/290 [00:00<00:00, 503.33it/s]
+Loading weights:  59%|█████▉    | 172/290 [00:00<00:00, 404.74it/s]
+Loading weights:  76%|███████▌  | 219/290 [00:00<00:00, 390.27it/s]
+Loading weights:  90%|█████████ | 262/290 [00:00<00:00, 361.81it/s]
+Loading weights: 100%|██████████| 290/290 [00:00<00:00, 375.51it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+T0 0
+T0 20
+T0 40
+T0 60
+
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/290 [00:01<08:25,  1.75s/it]
+Loading weights:  55%|█████▌    | 160/290 [00:01<00:01, 116.48it/s]
+Loading weights:  77%|███████▋  | 224/290 [00:02<00:00, 104.87it/s]
+Loading weights:  91%|█████████ | 263/290 [00:03<00:00, 100.73it/s]
+Loading weights: 100%|██████████| 290/290 [00:03<00:00, 88.22it/s] 
+T2 0
+T2 20
+T2 40
+T2 60
+
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/290 [00:00<04:23,  1.10it/s]
+Loading weights: 100%|██████████| 290/290 [00:00<00:00, 312.34it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+T1 0
+T1 20
+
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/290 [00:02<13:34,  2.82s/it]
+Loading weights:  56%|█████▌    | 161/290 [00:02<00:01, 77.42it/s]
+Loading weights:  87%|████████▋ | 253/290 [00:03<00:00, 84.71it/s]
+Loading weights: 100%|██████████| 290/290 [00:04<00:00, 67.80it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+<HOME>/resume-projects/exactly-once-agents/runtime/policy.py:112: FutureWarning: `past_key_values` is deprecated and will be removed in version 6.0.0 for `Qwen2ForCausalLM.generate`. Use `cache` instead.
+  g = self.model.generate(input_ids=ids, past_key_values=self.cache, max_new_tokens=40, do_sample=False,
+T3 slice 0
+T3 slice 1
+T3 slice 2
+T3 slice 3
+T3 slice 4
+T3 slice 5
+T3 slice 6
+T3 slice 7
+HF_MATRIX_DONE

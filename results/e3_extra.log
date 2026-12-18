@@ -1,0 +1,17 @@
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:02<14:02,  2.92s/it]Loading weights:  55%|█████▌    | 160/290 [00:03<00:01, 73.82it/s]Loading weights:  82%|████████▏ | 238/290 [00:04<00:00, 74.52it/s]Loading weights:  98%|█████████▊| 284/290 [00:04<00:00, 69.92it/s]Loading weights: 100%|██████████| 290/290 [00:04<00:00, 58.70it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+X1 0
+X1 20
+X1 40
+X1 60
+X1 80
+X1 100
+X1 120
+X1 140
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:03<14:38,  3.04s/it]Loading weights:  63%|██████▎   | 184/290 [00:03<00:01, 81.97it/s]Loading weights:  97%|█████████▋| 280/290 [00:04<00:00, 84.58it/s]Loading weights: 100%|██████████| 290/290 [00:04<00:00, 68.27it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+T0 0
+T0 20
+T0 40
+T0 60
+EXTRA_DONE

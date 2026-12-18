@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+results/*.npy
+results/old/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/build.log
