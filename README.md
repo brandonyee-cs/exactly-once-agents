@@ -3,7 +3,7 @@
 Crash-injection measurements of seven checkpoint designs for a long-horizon agent runtime, plus a measurement of what a restarted language model regenerates on CPU.
 Everything ran on CPU (12 vCPUs, partly shared), with no GPU and no paid API. The paper is `paper/main.tex` (13 pages, compiles with `pdflatex`), and every number in it is generated from the raw files in `results/` by `analysis/build_paper.py`.
 
-**Status.** Technical report, not peer reviewed. The numbers in the paper are exploratory outputs of the scripts in this repository, not final numbers from a locked evaluation run. A DOI badge will be added here once the first release is archived on Zenodo.
+**Status.** Technical report, not peer reviewed. The numbers in the paper are exploratory outputs of the scripts in this repository, not final numbers from a locked evaluation run. Archived on Zenodo: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25399725.svg)](https://doi.org/10.5281/zenodo.25399725) (concept DOI, resolves to the latest version).
 
 **Reproducing.** `analysis/build_paper.py` rebuilds every number and the paper from `results/`. The files `data/*_path.txt` hold the local paths of the three GGUF models; replace `<HOME>` with your home directory after downloading the pinned model revisions named in them. The scripted-policy experiments need no model. Large intermediate arrays (`results/*.npy`) are not included.
 
