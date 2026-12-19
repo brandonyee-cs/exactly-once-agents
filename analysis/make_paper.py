@@ -107,12 +107,42 @@ def fig_window():
         for key, (d, f) in key2d.items():
             r_ = s_in.loc[(d, L)]
             il_pe.append(abs(r_[f] - p2[key])); il_pc.append(r_[f + "_lo"] <= p2[key] <= r_[f + "_hi"])
+    # post hoc estimator against the original, per comparison
+    key2d_ = key2d
+    closer = 0
+    for L in (0, 20, 200):
+        po, pm = predict(L), predict_mm(L)
+        for key, (d, f) in key2d_.items():
+            ob = s.loc[(d, L)][f]
+            closer += abs(ob - pm[key]) < abs(ob - po[key])
+    N["ph_closer"] = str(closer)
+    N["il_L0_over"] = pct(max(predict_mm(0)[k] - s_in.loc[(key2d[k][0], 0)][key2d[k][1]] for k in key2d), 0)
     N["il_ph_err"] = pct(float(np.mean(il_pe)), 1)
     N["il_ph_cover"] = f"{sum(il_pc)} of {len(il_pc)}"
     N["il_meanerr"] = pct(float(np.mean(il_err)), 1)
     N["il_cover"] = f"{sum(il_cov)} of {len(il_cov)}"
     N["il_pos"] = str(il_pos)
     N["il_dropped"] = f"{int((df.killed & ~df.pre_start).sum() - (cut.killed & ~cut.pre_start).sum()):,}"
+    # alternative tail cut: drop every kill that left all 20 rows
+    cut2 = df[df.rows_at_kill < 20]
+    s2 = summarize(cut2, ["design", "L"]).set_index(["design", "L"])
+    e2_, c2_ = [], []
+    for L in (0, 20, 200):
+        p_ = predict(L)
+        for key, (d, f) in key2d.items():
+            r_ = s2.loc[(d, L)]
+            e2_.append(abs(r_[f] - p_[key])); c2_.append(r_[f + "_lo"] <= p_[key] <= r_[f + "_hi"])
+    N["il_alt_err"], N["il_alt_cover"] = pct(float(np.mean(e2_)), 1), f"{sum(c2_)} of {len(c2_)}"
+    # first-read comparison: the archived campaign that read the ledger immediately after recovery
+    old_path = ROOT / "results" / "pre_settle" / "e1.jsonl"
+    if old_path.exists():
+        old = pd.read_json(old_path, lines=True)
+        def rate(d_, design, L, col):
+            g = d_[(d_.design == design) & (d_.L == L) & d_.killed & ~d_.pre_start]
+            return 100 * float(g[col].mean()), len(g)
+        N["old_d2b200"], N["new_d2b200"] = pct(rate(old, "D2b", 200, "lost")[0] / 100, 1), pct(rate(df, "D2b", 200, "lost")[0] / 100, 1)
+        N["old_d2a200"], N["new_d2a200"] = pct(rate(old, "D2a", 200, "duplicate")[0] / 100, 1), pct(rate(df, "D2a", 200, "duplicate")[0] / 100, 1)
+        N["old_d1200"], N["new_d1200"] = pct(rate(old, "D1", 200, "duplicate")[0] / 100, 1), pct(rate(df, "D1", 200, "duplicate")[0] / 100, 1)
     OBS.clear()
     for L in (20, 200):
         for key, (d, f) in key2d.items():

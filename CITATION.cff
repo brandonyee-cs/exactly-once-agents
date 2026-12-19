@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Where exactly-once breaks in agent runtimes: crash-injection measurements of seven checkpoint designs"
+type: software
+authors:
+  - family-names: Yee
+    given-names: Brandon
+    affiliation: Boston University
+repository-code: "https://github.com/brandonyee-cs/exactly-once-agents"
+doi: 10.5281/zenodo.25399725
+license: MIT
+abstract: "Technical report (not peer reviewed): crash-injection measurements of seven checkpoint designs for a long-horizon agent runtime, plus restart-time regeneration measurements on CPU."

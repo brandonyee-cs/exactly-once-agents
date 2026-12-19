@@ -2,7 +2,7 @@ ABSTRACT = r"""
 A language-model agent that changes an outside system has to survive a crash without repeating or dropping a side effect.
 We kill a small agent runtime with SIGKILL thousands of times against seven checkpoint designs and compare what the runtime believes with a ledger kept by a service that never crashes.
 With a scripted policy, in which a step takes a few milliseconds, a snapshot taken after every step duplicates the effect that was in flight in @@e1_D1_dup@@ percent of crashes at a service latency of 20 ms.
-The share of a step spent between sending a request and saving state predicts that rate to within about @@win_meanerr@@ points on average, but only after we revised the window definitions with the kill outcomes in view, and the observed rate is above the prediction in every comparison once kills after the last effect are dropped. The one prediction made before the kills, at a held-out latency, came out low for all three designs.
+The share of a step spent between sending a request and saving state predicts that rate to within about @@win_meanerr@@ points on average, but only after we revised the window definitions with the kill outcomes in view. The one prediction made before the kills, at a held-out latency, came out low for all three designs.
 Keys built from the content of a tool call are exact while the policy is a script.
 With a greedy model they depend on a detail of inference that a restart changes. A running llama.cpp process builds its cache one token at a time, a restarted process builds it in one batch, and the two disagree enough that @@o_r0_rate@@ percent of free-text notes changed after a restart in one model on one engine.
 A journal of the model's output was exact in every setting, and re-evaluating the generated tokens as a batch removed the change in regeneration.
@@ -14,7 +14,7 @@ Agents that call tools change things outside themselves: they open tickets, send
 When the process that runs such an agent dies partway through a step, the effect of that step may or may not have reached the outside system, and the agent's own records may or may not say so.
 Framework documentation commonly tells developers to make tool calls safe to retry, and the argument against that advice is that a restored language model writes a slightly different request the second time, so the retry no longer matches the original \cite{acrfence}.
 Four recent studies probe parts of this problem.
-One injects faults at the service boundary and counts duplicate effects across nine hosted models and three harnesses \cite{limbo}, and one proposes a shared log in which every action is written before it runs and shows recovery after a single killed worker \cite{logact}.
+One injects faults at the service boundary and counts duplicate effects across nine recent models and three harnesses \cite{limbo}, and one proposes a shared log in which every action is written before it runs and shows recovery after a single killed worker \cite{logact}.
 A third probes five agent workflow frameworks, including a real SIGKILL of three of them, against a formal resume contract \cite{khan2026}. A fourth injects ten classes of fault into a controlled agent runtime and compares recovery configurations against an oracle kept at the target \cite{xu2026}.
 What we add is an outcome rate for each of seven checkpoint designs under kills drawn uniformly across a run. We also add a model that predicts those rates from the timing of a step and a measurement of what a restarted model regenerates inside the window that a kill leaves.
 
@@ -67,16 +67,17 @@ D4 & Journal of model output & Model output written before the effect; step-scop
 \draw[ghost] (b.south) -- ++(0,-4mm);
 \end{tikzpicture}}{One step of the runtime, left to right. A kill inside the red span loses the effect under the at-most-once log, because the intent is saved and the request has not left the process. A kill inside the blue span duplicates it under the snapshot and the at-least-once log, because the request has landed and the state has not yet been saved.}
 
-After every trial a checker compares the ledger with the intended sequence of calls and with the runtime's own final record.
-A trial is exact when each step has one ledger row whose content matches, duplicate when some step has two or more rows, lost when some step has none, and divergent when the ledger row differs from what the runtime believes it did.
+After every trial a checker compares the ledger with the intended sequence of calls and with the runtime's own final record, and it reads the ledger only after the restarted process has exited and the service has finished every request that was already in flight (three median latencies plus 60 ms, then until the row count stops changing), because a request sent just before the kill commits after a delay.
+A trial is exact when each step has one ledger row whose content matches the intended call and the runtime's record, duplicate when some step has two or more rows, lost when some step has none, and divergent when the ledger row differs from what the runtime believes it did.
 A second SQL count of duplicate steps over the same ledger must agree with the checker on every trial, which guards the bucketing code and not the service, and a run without a kill must be exact for every design, which it was.
+A first version of the campaign read the ledger immediately after the restarted process exited, which can miss a request that commits late. The settle step kept waiting beyond its first poll in @@settle_ext@@ of the @@settle_tot@@ killed trials of the rerun, and the first-read files are in \texttt{results/pre\_settle}; they are not paired with the rerun, because kill offsets depend on the calibration times that each campaign re-measures. The scripted uniform and targeted campaigns (E1, E2 and E8) were rerun, and the model-in-the-loop, live-model, pilot and recovery-time runs were not, because their in-flight window is short against a restart or a model step that takes seconds.
 The injector has two modes, and the uniform mode sends SIGKILL at an offset drawn uniformly over the length of an uninterrupted run, restarts the runtime once, lets it finish and checks.
 The targeted mode makes the runtime or the service kill the runtime at a named point in a named step, which gives the outcome conditional on where the kill lands; this is crash-point enumeration in the style of file-system testing \cite{alice}.
 We exclude trials in which the kill landed before the first effect and left no trace, defined as no ledger row at the moment of death and no saved state, and we report their count and the effect of including them.
 """
 
 S3 = r"""
-Table~\ref{tab:e1} gives the outcome of the uniform kills at the operating point $L=20$\,ms, with @@e1_trials@@ trials over three latencies, of which @@e1_killed@@ ended in a kill, @@e1_prestart@@ of these were excluded because the kill came before any state existed, and @@e1_analysed@@ are analysed.
+Table~\ref{tab:e1} gives the outcome of the uniform kills at the operating point $L=20$\,ms, with @@e1_trials@@ trials over three latencies, of which @@e1_killed@@ ended in a kill, @@e1_prestart@@ of these were excluded because no ledger row and no saved state existed at the moment of death (a request already in flight still lands afterwards), and @@e1_analysed@@ are analysed.
 Rows are designs, and cells are percentages of killed trials, each with a Wilson 95 percent interval (the score interval for a binomial proportion, which stays inside 0 to 100 at small counts).
 The first fact is that no checkpoint at all duplicates in every trial, as expected, and the second is that the common designs fail most of the time they are hit.
 The snapshot duplicates the in-flight effect in @@e1_D1_dup@@ percent of kills and the at-least-once log in @@e1_D2a_dup@@ percent.
@@ -113,12 +114,12 @@ We measured these intervals directly in $@@n_nokill@@$ uninterrupted steps in to
 The prediction divides the median window by the mean step; this mixes a median with a mean, and we state this because the held-out predictions below were made with it.
 
 Figure~\ref{fig:window} sets the predicted rates beside the observed rates at all three latencies for the three designs that have a window, and the mean absolute error is @@win_meanerr@@ percentage points and the largest is @@win_maxerr@@ points. Of the nine, @@win_cover@@ predictions fall inside the Wilson interval of the observation.
-The two largest misses are @@win_misses@@, and in both the observed window is wider than the one measured from uninterrupted steps.
+The two largest misses are @@win_misses@@, @@win_miss_dir@@.
 The mix of a median with a mean may explain the misses at the long latencies, because a latency with a long right tail has a mean above its median.
 We therefore recomputed all predictions after the fact with the mean window over the mean step, which we label post hoc.
-It follows the observed rates more closely at $L=60$ and $L=200$ but not at $L=20$, and at $L=0$ it over-predicts by up to @@ph_L0_over@@ points.
+It is closer to the observed rate than the original prediction in @@ph_closer@@ of the nine comparisons, but at $L=0$ it over-predicts by up to @@ph_L0_over@@ points.
 Over all nine comparisons its mean absolute error is @@ph_meanerr@@ points (largest @@ph_maxerr@@), against @@win_meanerr@@ points for the original prediction, and @@ph_cover@@ predictions fall inside the interval.
-The offsets also reach past the last effect of a run, and a kill that lands after the final effect and ends in an exact outcome could not have duplicated or lost anything, so those kills dilute every observed rate. When we drop the @@il_dropped@@ exact kills in that tail, the mean absolute error of the original prediction rises to @@il_meanerr@@ points and @@il_cover@@ predictions fall inside the interval. The observed rate exceeds the prediction in @@il_pos@@ of 9 comparisons, so the in-sample error in the abstract comes from two errors that partly cancel. On the same kills the post hoc estimator has a mean absolute error of @@il_ph_err@@ points with @@il_ph_cover@@ predictions inside the interval, and its over-prediction at $L=0$ disappears, although the estimator and the cut were both chosen after we had seen these outcomes and so this agreement is not a test.
+The offsets also reach past the last effect of a run, and a kill that lands after the final effect and ends in an exact outcome could not have duplicated or lost anything, so those kills dilute every observed rate. Dropping the @@il_dropped@@ exact kills in that tail gives a mean absolute error of @@il_meanerr@@ points for the original prediction with @@il_cover@@ predictions inside the interval, and the observed rate is above the prediction in @@il_pos@@ of 9 comparisons. Dropping every kill that left all 20 rows, whatever its outcome, gives @@il_alt_err@@ points with @@il_alt_cover@@ inside, so the cut is a sensitivity check and the filter cannot identify completion by itself. On the same kills the post hoc estimator has a mean absolute error of @@il_ph_err@@ points with @@il_ph_cover@@ predictions inside the interval and a largest over-prediction of @@il_L0_over@@ points at $L=0$; the estimator and the cut were both chosen after we had seen these outcomes, so this is not a test.
 The same model explains why the rates climb with latency: a slow service holds the in-flight request for longer, and the predicted share of a step that falls inside the snapshot window grows from @@win_D1_L0@@ percent at $L=0$ to @@win_D1_L200@@ percent at $L=200$\,ms.
 
 @@holdout_par@@
@@ -150,7 +151,7 @@ The first-token logits matched bit for bit except in one prompt of 150 on the 1.
 
 {\small
 \begin{longtable}{@{}l>{\raggedright\arraybackslash}p{4.4cm}rrrr@{}}
-\caption{Regeneration after a restart against the reference output, tool-call task. Upper bounds are exact (Clopper--Pearson) in percent. The last column counts prompts whose first-token logits were not bitwise equal to the reference.}\label{tab:e3}\\
+\caption{Regeneration after a restart against the reference output, tool-call task. Upper bounds are the upper ends of exact two-sided 95 percent (Clopper--Pearson) intervals, in percent. The last column counts prompts whose first-token logits were not bitwise equal to the reference.}\label{tab:e3}\\
 \toprule
  & Restart condition & Prompts & Outputs changed & 95\% upper bound & Logits not equal\\
 \midrule
@@ -195,7 +196,7 @@ In the open task the generated tokens are the standard ones, the cache keeps the
 The last row of Figure~\ref{fig:open} tests this explanation by changing only how the reference was built.
 We capture the reference again, now discarding the generated tokens from the cache after each step so that they are evaluated as a batch inside the next prompt, and regenerate cold.
 Then @@o_rp0_k@@ of @@o_rp0_n@@ notes changed, and the median number of new tokens per step rose to @@pf_rp@@, which shows that the generated tokens were evaluated again.
-Making the running process behave like the restarted one removes the divergence. In this setup the cause is the evaluation schedule of the generated tokens and not randomness, threads or the process, although we ran no control that repeats the same operation on matched prompts.
+Making the running process behave like the restarted one removes the divergence. In this setup the change goes away when the generated tokens are evaluated as a batch, which is what the evaluation schedule would predict, but we ran no control that repeats the same operation on matched histories, and the prompt format at the join of two steps could also break the cache, so we do not claim that the schedule is the only cause.
 The new reference has its own generated texts, so this is a comparison of two sets of prompts and not of one set under two cache paths.
 
 On transformers in 32-bit floating point, the corresponding gap was of the order of $10^{-5}$ and the smallest margin between the two best tokens in a call was @@margin_min@@ logits (Figure~\ref{fig:margin}), so the effect needs the larger gap of the 8-bit path.
@@ -206,7 +207,7 @@ On transformers in 32-bit floating point, the corresponding gap was of the order
 \addplot[only marks,mark=*,mark size=1.2pt,real] coordinates {@@fig_margin@@};
 \addplot[ghost,domain=3e-6:1e-3] {x};
 \end{axis}
-\end{tikzpicture}}{Noise against margin for transformers regenerations on CPU in the tool task, one point per prompt. A greedy choice can flip only where the gap falls on or below the diagonal; no point does.\label{fig:margin}}
+\end{tikzpicture}}{Noise against margin for transformers regenerations on CPU in the tool task, one point per prompt. The diagonal marks a first-token noise equal to the smallest margin anywhere in the call; it is descriptive and not a bound, since a change of at most $\varepsilon$ in each logit can close a gap of up to $2\varepsilon$ and noise at later tokens was not measured.\label{fig:margin}}
 
 Two further changes to the restart also changed tool calls.
 Restarting on 4-bit weights changed the call in @@q4_k@@ of @@q4_n@@ prompts (@@q4_rate@@ percent), and decoding with sampling at temperature 0.7 under a new seed changed it in @@s0_k@@ of @@s0_n@@ (@@s0_rate@@ percent).
@@ -247,12 +248,12 @@ S7 = r"""
 Table~\ref{tab:cost} prices each design from uninterrupted steps at $L=0$ and from forty kills per design after step ten.
 The persistence cost of a step is the time between receiving the reply and finishing the save, and it is a few milliseconds for every design and negligible against a model step of about @@llm_step@@ seconds on this machine.
 The journal adds a file append and an fsync before the effect, which takes a median of @@dec_d4@@\,ms per step against @@dec_d1@@\,ms for the snapshot designs and is outside the save time in Table~\ref{tab:cost}, which starts at the service reply. At the end of a run its log holds about @@bytes_d4@@ bytes per step, against @@bytes_d1@@ for the final snapshot, which is rewritten whole at every step.
-Recovery was equally cheap: the median time from process start to the first new effect after a restart was at most @@rec_med@@ milliseconds for every design.
+Recovery was equally cheap: the median time from the start of a restarted process, after its imports, to the first send attempt was at most @@rec_med@@ milliseconds for every design.
 
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.6cm}>{\raggedleft\arraybackslash}p{1.8cm}>{\raggedleft\arraybackslash}p{1.6cm}>{\raggedleft\arraybackslash}p{1.6cm}>{\raggedleft\arraybackslash}p{2.4cm}@{}}
 \toprule
- & Design & Save median (ms) & Save p99 (ms) & End-of-run bytes per step & Restart to first effect (ms)\\
+ & Design & Save median (ms) & Save p99 (ms) & End-of-run bytes per step & Restart to first send (ms)\\
 \midrule
 @@table_cost@@
 \bottomrule
@@ -266,9 +267,10 @@ Durable execution engines make the same split between code that must replay and 
 In that setting the advice to make tool calls idempotent is the second half of a pair whose first half, recording what a nondeterministic step returned, is what our journal design does inside one process.
 Faults injected at the service boundary measure how often hosted models duplicate effects while the runtime stays alive \cite{limbo}, and a conformance study of five agent frameworks reports that two of them re-execute recorded work after a real SIGKILL \cite{khan2026}.
 A fault-injection study with an oracle kept at the target separates duplicate suppression from recovery, and it replays captured model responses, as our model-in-the-loop trials do \cite{xu2026}.
-The semantic rollback argument, that a restored agent writes a different request, was shown with one proof of concept \cite{acrfence}, and here it becomes a rate with an interval under each restart condition.
+The semantic rollback argument, that a restored agent writes a different request, was shown with one proof of concept \cite{acrfence}, and a benchmark of settlement reliability makes the same point, that a re-run agent regenerates a fresh tool call so that ordinary idempotency defenses miss the duplicate \cite{rubicon2026}; here the argument becomes a rate with an interval under each restart condition.
 The shared-log proposal writes every action before it runs and logs inference output so that replay is deterministic \cite{logact}, which is the idea of our journal design, and we measure what that choice buys against simpler designs.
 Work on nondeterminism in inference studies numerical precision, batch composition and prefix reuse on accelerators \cite{yuan2025,he2025,fu2026}. A formal specification treats prefill, decode and cache reuse as sources of variation that should not change outputs \cite{vosti2026}. Our finding is an instance of that problem on a CPU path, and the consequence for crash recovery is what we add.
+Greedy llama.cpp serving has been shown to diverge from its own earlier outputs when the server cache differs, on a multi-turn tool-use workload with Qwen2.5-7B in several quantization formats \cite{patodiya2026}, and our contribution is the consequence of that effect for crash recovery. A study of agent infrastructure injects a crash after an external effect and before the journal commit and isolates the effect of resource-side deduplication \cite{nexus2026}, and a counterfactual analysis of recorded agent runs finds that content-derived keys would also have matched required writes \cite{trofimov2026}.
 The crash-point method follows file-system testing \cite{alice}.
 """
 
@@ -278,15 +280,16 @@ The study uses one family of instruction models, 0.5 and 1.5 billion parameters,
 The effect service is local and single-writer, with a controlled latency, and the runtime has no concurrency, so none of the coordination failures of a distributed deployment appear here.
 The decision margins in Figure~\ref{fig:margin} come from the tool task, whose outputs mostly copy the request; the open task has smaller margins and was not measured on transformers, and both models belong to one family, so another model family and another engine are untested.
 The model-in-the-loop trials replay recorded outputs in the first process, so they do not run a live model through a kill. The exclusion of trials with a kill before any state existed is defined by the ledger at the moment of death, which differs slightly between designs.
-The crash-point test covers six ordering points at three steps with a scripted policy, so it cannot show that a SIGKILL tolerates a missing fsync (the operating system keeps the written data), that the journal is needed (a deterministic policy lets the step key alone give the same result), or that a snapshot write is atomic. The model-in-the-loop trials are the only place where the journal matters, and the atomicity of the rename is argued and not tested.
+The crash-point tests cover six ordering points, at the first, a middle and the last step in the unit test and at random steps of a 20-step run in the campaign, with a scripted policy, so it cannot show that a SIGKILL tolerates a missing fsync (the operating system keeps the written data), that the journal is needed (a deterministic policy lets the step key alone give the same result), or that a snapshot write is atomic. The model-in-the-loop trials are the only place where the journal matters, and the atomicity of the rename is argued and not tested.
 The open-task kill trials use the first 25 of the 38 sequences of the capture, which is 100 of the 150 prompts, so their change rate is not the rate over all prompts.
+The step-scoped key diverges here because the client discards the payload that the service returns for a repeated key; a client that adopted the committed payload would not diverge, and we did not test that variant.
 The sampled-policy trials use a single temperature and one family of seeds, so the sampling rates in Section~\ref{sec:llm} describe that setting and not sampling in general.
 """
 
 S10 = r"""
 A runtime that saves state after each step is exposed from the moment a request is sent until the state is saved, and the exposed share of a step can be read off a timeline of that step.
-Keys derived from content are safe only while the model repeats itself, which a greedy model on llama.cpp did for constrained tool calls and did not for free text, where the cause was the way the cache had been built.
-A journal of the model's output removed both failures at a cost of a few milliseconds per step, including about @@dec_d4@@\,ms for the append and fsync before the effect. It is the only design in this study that did not depend on the model repeating itself, although it still relies on the service to honor the step key.
+Keys derived from content are safe only while the model repeats itself, which a greedy model on llama.cpp did for constrained tool calls and did not for free text, where the change disappeared once the generated tokens were evaluated as a batch.
+A journal of the model's output removed both failures at a cost of a few milliseconds per step, including about @@dec_d4@@\,ms for the append and fsync before the effect. It is the only design in this study that combines replay of the logged call with a step key and so did not depend on the model repeating itself, although it still relies on the service to honor the step key.
 """
 
 BIB = r"""
@@ -301,5 +304,9 @@ BIB = r"""
 \bibitem{khan2026} S.~Khan. Resume Means Resume: A Machine-Checked Conformance Contract for Checkpoint, Interrupt, and Resume Semantics in Workflow Persistence Layers. arXiv:2608.03836, 2026.
 \bibitem{xu2026} S.~Xu. Idempotency Is Not Recovery: A Fault-Injection Study of Language-Model Agent Tool Actions. arXiv:2611.23353, 2026.
 \bibitem{vosti2026} J.~Qin, A.~Du, D.~Zhang, M.~Lentz, D.~Zhuo. Vosti: Specifying, Implementing, and Verifying Deterministic LLM Inference. arXiv:2609.38981, 2026.
+\bibitem{rubicon2026} B.~Mohammadi, L.~H. Klein, A.~Arora, L.~Bindschaedler. When to Cross the Rubicon: Settlement Reliability for LLM Agent Tool Use. Zenodo, doi:10.5281/zenodo.23362959, 2026.
+\bibitem{patodiya2026} A.~Patodiya. Same Request, Different Answer: Quantization Amplifies Cache-Induced Divergence in LLM Serving. arXiv:2609.04748, 2026.
+\bibitem{nexus2026} C.~Chang, J.~Zhou. Nexus: An Execution Fabric for AI Agents Across Cloud, Edge, and Devices. arXiv:2610.05709, 2026.
+\bibitem{trofimov2026} A.~Trofimov, B.~Novikov. Agent Recovery Gone Wrong: Measuring Harm Beyond Duplicate Calls. arXiv:2611.31554, 2026.
 \bibitem{alice} T.~S. Pillai et al. All File Systems Are Not Created Equal: On the Complexity of Crafting Crash-Consistent Applications. OSDI, 2014.
 """

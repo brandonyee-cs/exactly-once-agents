@@ -27,6 +27,6 @@ def classify(rows, sql_dups, intended, state, n_steps):
         raise RuntimeError(f"checker disagrees with independent SQL count: {len(dup)} vs {sql_dups}")
     out = {"duplicate": bool(dup), "lost": bool(lost), "divergent": bool(div), "wrong_content": bool(wrong),
            "n_dup_steps": len(dup), "n_lost_steps": len(lost), "n_rows": len(rows)}
-    out["exact"] = not (dup or lost or div)
-    out["outcome"] = "duplicate" if dup else "lost" if lost else "divergent" if div else "exact"
+    out["exact"] = not (dup or lost or div or wrong)
+    out["outcome"] = "duplicate" if dup else "lost" if lost else "divergent" if div else "wrong_content" if wrong else "exact"
     return out

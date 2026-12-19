@@ -105,6 +105,18 @@ def run_trial(spec, svc, root_dir):
     elif p.returncode != 0 and not killed:
         raise RuntimeError("runtime exited abnormally: " + p.stderr.read()[-400:])
     final = json.loads((wd / "final.json").read_text())
+    # settle: a request sent just before the kill can still be sleeping inside the service, so wait for the ledger to stop changing
+    L_ms = spec.get("L") or 0
+    t_s = time.time()
+    time.sleep(0.06 + 3.0 * L_ms / 1000.0)
+    prev = len(ledger_rows(svc.db, spec["run_id"])[0])
+    while True:
+        time.sleep(0.05 + L_ms / 1000.0)
+        cur = len(ledger_rows(svc.db, spec["run_id"])[0])
+        if cur == prev:
+            break
+        prev = cur
+    rec["settle_s"] = time.time() - t_s
     rows, sql_dups = ledger_rows(svc.db, spec["run_id"])
     out = classify(rows, sql_dups, intended_for(spec), final["history"], spec["steps"])
     out.update(rec)

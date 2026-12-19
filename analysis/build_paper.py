@@ -76,7 +76,7 @@ def main():
     N["win_D1_L200"] = pct(predict(200)["D1"], 0)
     rows = sorted(mp.F["win_rows"], key=lambda t: -abs(t[3] - t[2]))[:2]
     nm = {"D1": "snapshot", "D2a": "at-least-once log", "D2b_lost": "at-most-once loss"}
-    assert all(t[3] > t[2] for t in rows)
+    N["win_miss_dir"] = "and in both the observed window is wider than the one measured from uninterrupted steps" if all(t[3] > t[2] for t in rows) else "and they go in opposite directions"
     N["win_misses"] = " and ".join(f"the {nm[k]} at $L={L}$\\,ms ({100 * x:.0f} percent predicted, {100 * y:.0f} observed)" for k, L, x, y, lo, hi in rows)
     # window figure
     series = {"D1": ("NavyBlue", "square*"), "D2a": ("ForestGreen!70!black", "triangle*"), "D2b_lost": ("BurntOrange", "*")}
@@ -101,7 +101,7 @@ def main():
             cells += [pct(x["duplicate"][1], 0), pct(x["divergent"][1], 0)]
         rows.append(f"{d} & {NAME[d]} & " + " & ".join(cells) + " \\\\")
     mp.F["table_e4"] = "\n".join(rows)
-    N["e4_ns"] = f"{g['D1']['n']}, {s4['D1']['n']}, about {int(np.mean([o[d]['n'] for d in NAME]))} and about {int(np.mean([r[d]['n'] for d in NAME]))}"
+    N["e4_ns"] = f"{g['D1']['n']}, {s4['D1']['n']}, {max(o[d]['n'] for d in NAME)} and {max(r[d]['n'] for d in NAME)}"
     N["e4s_d3h_dup"] = pct(s4["D3h"]["duplicate"][1], 0)
     N["e4s_d3s_div"] = pct(s4["D3s"]["divergent"][1], 0)
     N["e4o_d3h_dup"] = pct(o["D3h"]["duplicate"][1], 0)
@@ -199,8 +199,22 @@ def main():
         w = (np.log(80) - np.log(40)) / (np.log(220) - np.log(40))
         pb = mp.OBS[(k, 20)] + w * (mp.OBS[(k, 200)] - mp.OBS[(k, 20)])
         ibe.append(abs(hs[d][f_][0] - pb))
+    ext, tot = 0, 0
+    for nm_ in ("e1", "e2", "e8"):
+        d_ = pd.read_json(ROOT / "results" / f"{nm_}.jsonl", lines=True)
+        d_ = d_[d_.killed & d_.settle_s.notna()]
+        base_ = 0.06 + 3.0 * d_.L / 1000 + 0.05 + d_.L / 1000
+        ext += int((d_.settle_s > base_ + 0.04).sum()); tot += len(d_)
+    N["settle_ext"], N["settle_tot"] = f"{ext:,}", f"{tot:,}"
     N["ho_ib_err"] = f"{100 * float(np.mean(ibe)):.1f}"
-    N["holdout_par"] += (f" With three points this does not show that the model beats a simple baseline, since interpolating the observed rates at $L=20$ and $L=200$ linearly in $\\log(L+20)$ gives a mean absolute error of {N['ho_ib_err']} points at $L=60$, a baseline we chose after seeing the data. "
+    # simplest baseline: the share of a run that is not exposed, or the loss share, scales as 1/L from the observed rate at L=20
+    sbe = []
+    for d, k, f_ in (("D1", "D1", "duplicate"), ("D2a", "D2a", "duplicate"), ("D2b", "D2b_lost", "lost")):
+        r20 = mp.OBS[(k, 20)]
+        pb = (1 - (1 - r20) / 3) if f_ == "duplicate" else r20 / 3
+        sbe.append(abs(hs[d][f_][0] - pb))
+    N["ho_sb_err"] = f"{100 * float(np.mean(sbe)):.1f}"
+    N["holdout_par"] += (f" With three points this does not show that the model beats a simple baseline, since interpolating the observed rates at $L=20$ and $L=200$ linearly in $\\log(L+20)$ gives a mean absolute error of {N['ho_ib_err']} points at $L=60$, a baseline we chose after seeing the data, and scaling the unexposed share at $L=20$ by the ratio of the latencies gives {N['ho_sb_err']} points. "
                          f"Recomputed post hoc with the mean window over the mean step, the model has a mean absolute error of {N['ho_ph_err']} points at $L=60$ and {'all three' if N['ho_ph_in']=='3' else N['ho_ph_in']+' of the three'} predictions fall inside the interval. This supports the estimator change but cannot test it, since the same kill outcomes motivated it.")
     HO = [(pr[k], hs[d][f_][0], hs[d][f_][1], hs[d][f_][2]) for d, k, f_ in (("D1", "D1", "duplicate"), ("D2a", "D2a", "duplicate"), ("D2b", "D2b_lost", "lost"))]
     mp.F["fig_window"] += "\n\\addplot+[only marks,mark=o,mark size=2.4pt,color=black,error bars/.cd,y dir=both,y explicit] coordinates {" + " ".join(f"({x:.4f},{y:.4f}) += (0,{max(hi - y, 0):.4f}) -= (0,{max(y - lo, 0):.4f})" for x, y, lo, hi in HO) + "};"
